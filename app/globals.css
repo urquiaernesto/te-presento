@@ -40,3 +40,35 @@ button {
 button:disabled { opacity: .6; }
 button.secundario { color: var(--acento); background: transparent; border: 1px solid var(--acento); }
 .error { color: #9a2b1d; }
+
+/* ---- Pantalla de la sala (/sala) ---- */
+.sala { min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; gap: 24px; padding: 32px 40px; background: var(--tinta); color: var(--fondo); }
+.sala-marca { font-family: var(--serif); font-size: clamp(28px, 4vw, 48px); margin: 0; }
+.sala-sub { margin: 4px 0 0; opacity: .7; }
+.sala-centro { display: flex; align-items: center; justify-content: center; gap: 64px; flex-wrap: wrap; }
+.sala-anillo { position: relative; width: 360px; height: 360px; display: grid; place-items: center; }
+.sala-anillo.girando { animation: sala-giro 3s linear infinite; }
+.sala-anillo.girando .sala-cuenta { animation: sala-giro 3s linear infinite reverse; }
+@keyframes sala-giro { to { transform: rotate(360deg); } }
+.sala-punto { position: absolute; left: calc(50% - 22px); top: calc(50% - 22px); width: 44px; height: 44px; border-radius: 50%; border: 2px dashed #f7f2df66; transition: transform .9s cubic-bezier(.2,.8,.2,1), background .4s, box-shadow .4s, opacity .4s; }
+.sala-punto.ocupado { border: none; background: #f7f2df; box-shadow: 0 0 24px #f7f2df55; }
+.sala-punto.elegido { background: #e9b44c; box-shadow: 0 0 40px #e9b44c; }
+[data-estado="propuesta"] .sala-punto.ocupado:not(.elegido), [data-estado="presentada"] .sala-punto.ocupado:not(.elegido) { opacity: .25; }
+[data-estado="propuesta"] .sala-punto.elegido { animation: sala-latido 1.2s ease-in-out infinite; }
+@keyframes sala-latido { 50% { box-shadow: 0 0 70px #e9b44c; } }
+.sala-cuenta { display: grid; text-align: center; }
+.sala-cuenta strong { font-family: var(--serif); font-size: 96px; line-height: 1; }
+.sala-cuenta span { opacity: .7; }
+[data-estado="presentada"] .sala-cuenta, [data-estado="propuesta"] .sala-cuenta { opacity: 0; }
+.sala-texto { max-width: 520px; }
+.sala-texto h1 { font-family: var(--serif); font-size: clamp(36px, 5vw, 64px); margin: 0 0 12px; line-height: 1.05; }
+.sala-texto p { font-size: 22px; line-height: 1.4; opacity: .85; margin: 0; }
+.sala-chip { display: inline-block; margin-top: 20px !important; padding: 8px 16px; border-radius: 999px; background: #e9b44c; color: var(--tinta); opacity: 1 !important; font-weight: 600; }
+.sala-pie { display: flex; align-items: center; gap: 40px; flex-wrap: wrap; }
+.sala-qr { display: grid; gap: 8px; justify-items: center; font-size: 18px; }
+.sala-qr img { border-radius: 12px; background: #fff; }
+.sala-cifras { display: flex; gap: 40px; margin: 0; }
+.sala-cifras dt { opacity: .7; font-size: 14px; }
+.sala-cifras dd { margin: 0; font-family: var(--serif); font-size: 48px; }
+.sala-privacidad { margin-left: auto; opacity: .8; max-width: 320px; }
+@media (max-width: 700px) { .sala { padding: 24px 16px; } .sala-anillo { transform: scale(.8); } .sala-privacidad { margin-left: 0; } }

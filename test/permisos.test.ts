@@ -44,7 +44,7 @@ describe("permisos: anon y authenticated no tocan nada", () => {
     expect(funciones.map((f) => f.nombre)).toEqual(
       expect.arrayContaining([
         "datos_seleccion", "guardar_seleccion", "leer_estado", "nueva_ronda",
-        "registrar", "reservar_reintento", "responder", "ronda_actual_id",
+        "registrar", "reservar_reintento", "responder", "resumen_sala", "ronda_actual_id",
       ]),
     );
 
