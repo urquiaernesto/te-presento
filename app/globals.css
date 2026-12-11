@@ -1,0 +1,42 @@
+/* Dirección visual heredada de index.html. Base: los tickets agregan estilos en su propio .module.css. */
+:root {
+  color-scheme: light;
+  --fondo: #f7f2df;
+  --tinta: #182c29;
+  --acento: #176555;
+  --acento-suave: #27594e;
+  --apagado: #42544d;
+  --linea: #d9d1b4;
+  --serif: Georgia, serif;
+  font-family: "DM Sans", system-ui, sans-serif;
+  background: var(--fondo);
+  color: var(--tinta);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--fondo); }
+main {
+  min-height: 100svh;
+  padding: max(1.25rem, env(safe-area-inset-top)) 1rem max(1.5rem, env(safe-area-inset-bottom));
+  display: grid;
+  align-content: center;
+}
+article { width: 100%; max-width: 32rem; margin: 0 auto; border-top: .3rem solid var(--acento); }
+header { margin-top: 1rem; font-weight: 650; color: var(--acento-suave); }
+h1 { margin: 1.5rem 0 .75rem; font: 600 clamp(2.6rem, 13vw, 4.5rem)/1 var(--serif); letter-spacing: -.05em; }
+h2 { margin: 1.5rem 0 .5rem; font: 600 1.6rem/1.15 var(--serif); letter-spacing: -.02em; }
+p { margin: 0 0 1rem; font-size: 1.15rem; line-height: 1.45; }
+.apagado { color: var(--apagado); }
+label { display: block; margin: 1rem 0 .35rem; font-weight: 650; }
+input, textarea {
+  width: 100%; padding: .8rem; font: inherit; font-size: 16px; color: var(--tinta);
+  background: #fffdf4; border: 1px solid var(--linea); border-radius: .5rem;
+}
+textarea { min-height: 5.5rem; resize: vertical; }
+button {
+  width: 100%; margin-top: 1.25rem; padding: .95rem 1rem; font: inherit; font-weight: 650; font-size: 1.05rem;
+  color: var(--fondo); background: var(--acento); border: 0; border-radius: .5rem; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+}
+button:disabled { opacity: .6; }
+button.secundario { color: var(--acento); background: transparent; border: 1px solid var(--acento); }
+.error { color: #9a2b1d; }
