@@ -11,6 +11,7 @@ export type ResumenSala = {
   rondas: number;
   presentaciones: number;
   personas: number;
+  tarjetas: { oferta: string; necesidad: string }[];
 };
 
 /** GET /api/sala -> conteos públicos de la ronda actual. Sin datos personales. */

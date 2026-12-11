@@ -43,6 +43,12 @@ export function PantallaSala() {
         <p className="sala-sub">Builder Day San Salvador · Supabase + OpenAI</p>
       </header>
 
+      <ol className="sala-pasos">
+        <li><b>1</b> Cinco personas escanean y escriben qué <em>ofrecen</em> y qué <em>necesitan</em>.</li>
+        <li><b>2</b> Una IA lee la sala y elige <em>la</em> pareja que más se puede ayudar.</li>
+        <li><b>3</b> Las dos reciben una invitación privada. Solo si <em>ambas</em> dicen «sí», se revelan nombre y ubicación.</li>
+      </ol>
+
       <section className="sala-centro">
         <div className={`sala-anillo${estado === "seleccionando" ? " girando" : ""}`} aria-label={`${r?.inscritos ?? 0} de ${cupo} lugares ocupados`}>
           {Array.from({ length: cupo }, (_, i) => {
@@ -71,6 +77,17 @@ export function PantallaSala() {
           {estado === "propuesta" && <p className="sala-chip">{r?.aceptaciones ?? 0} de 2 ya respondieron «sí»</p>}
         </div>
       </section>
+
+      {(r?.tarjetas?.length ?? 0) > 0 && (
+        <section className="sala-tarjetas" aria-label="Lo que hay en la sala, sin nombres">
+          {r!.tarjetas.map((c, i) => (
+            <article key={i} className="sala-tarjeta" style={{ animationDelay: `${i * 120}ms` }}>
+              <p><span>Ofrece</span>{c.oferta}</p>
+              <p><span>Busca</span>{c.necesidad}</p>
+            </article>
+          ))}
+        </section>
+      )}
 
       <footer className="sala-pie">
         <div className="sala-qr">

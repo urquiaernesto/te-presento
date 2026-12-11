@@ -42,7 +42,7 @@ button.secundario { color: var(--acento); background: transparent; border: 1px s
 .error { color: #9a2b1d; }
 
 /* ---- Pantalla de la sala (/sala) ---- */
-.sala { min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; gap: 24px; padding: 32px 40px; background: var(--tinta); color: var(--fondo); }
+.sala { min-height: 100vh; display: grid; grid-template-rows: auto auto 1fr auto auto; gap: 24px; padding: 32px 40px; background: var(--tinta); color: var(--fondo); }
 .sala-marca { font-family: var(--serif); font-size: clamp(28px, 4vw, 48px); margin: 0; }
 .sala-sub { margin: 4px 0 0; opacity: .7; }
 .sala-centro { display: flex; align-items: center; justify-content: center; gap: 64px; flex-wrap: wrap; }
@@ -72,3 +72,13 @@ button.secundario { color: var(--acento); background: transparent; border: 1px s
 .sala-cifras dd { margin: 0; font-family: var(--serif); font-size: 48px; }
 .sala-privacidad { margin-left: auto; opacity: .8; max-width: 320px; }
 @media (max-width: 700px) { .sala { padding: 24px 16px; } .sala-anillo { transform: scale(.8); } .sala-privacidad { margin-left: 0; } }
+.sala-pasos { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 0; padding: 0; }
+.sala-pasos li { background: #f7f2df12; border: 1px solid #f7f2df22; border-radius: 16px; padding: 16px 18px; font-size: 19px; line-height: 1.35; }
+.sala-pasos b { display: inline-grid; place-items: center; width: 30px; height: 30px; margin-right: 8px; border-radius: 50%; background: #e9b44c; color: var(--tinta); }
+.sala-pasos em { font-style: normal; color: #e9b44c; }
+.sala-tarjetas { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.sala-tarjeta { background: #f7f2df; color: var(--tinta); border-radius: 14px; padding: 14px 16px; animation: sala-entra .6s cubic-bezier(.2,.8,.2,1) both; }
+.sala-tarjeta p { margin: 0 0 6px; font-size: 16px; line-height: 1.3; }
+.sala-tarjeta span { display: block; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--acento); }
+@keyframes sala-entra { from { opacity: 0; transform: translateY(16px) scale(.96); } }
+@media (max-width: 700px) { .sala-pasos { grid-template-columns: 1fr; } }
