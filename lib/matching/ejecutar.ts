@@ -1,6 +1,6 @@
 import type { Db } from "@/lib/db/tipos";
 import type { EstadoRonda } from "@/lib/estado/tipos";
-import { crearClienteAnthropic } from "./anthropic";
+import { crearClienteOpenAI } from "./openai";
 import { elegirCoincidencia } from "./elegir";
 import type { ClienteModelo, ParticipanteSeleccion } from "./tipos";
 
@@ -8,13 +8,13 @@ import type { ClienteModelo, ParticipanteSeleccion } from "./tipos";
  * Dueño #3. Orquesta una selección YA RESERVADA (ronda en 'seleccionando'):
  * datos_seleccion -> elegirCoincidencia -> guardar_seleccion. Devuelve el estado final.
  * La llama POST /api/inscripcion (vía after()) cuando debe_seleccionar=true, y el reintento del coordinador.
- * `modelo` por defecto: crearClienteAnthropic(). Si la ronda ya no está 'seleccionando', no consulta al modelo.
+ * `modelo` por defecto: crearClienteOpenAI(). Si la ronda ya no está 'seleccionando', no consulta al modelo.
  * Solo lanza si falla la base.
  */
 export async function ejecutarSeleccion(
   db: Db,
   rondaId: string,
-  modelo: ClienteModelo = crearClienteAnthropic(),
+  modelo: ClienteModelo = crearClienteOpenAI(),
 ): Promise<{ aplicado: boolean; estado: EstadoRonda }> {
   const datos = await db.rpc<{ estado: EstadoRonda; participantes: ParticipanteSeleccion[] } | null>(
     "datos_seleccion",

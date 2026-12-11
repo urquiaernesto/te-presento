@@ -16,6 +16,7 @@ seleccionando ──(guardar_seleccion match)────▶ propuesta
 seleccionando ──(guardar_seleccion no_match)─▶ sin_coincidencia      (final)
 seleccionando ──(guardar_seleccion error)────▶ error_seleccion
 error_seleccion ──(reservar_reintento)───────▶ seleccionando
+seleccionando > 90 s ──(reservar_reintento)──▶ seleccionando       (selección colgada, 0040)
 propuesta ──(responder: 2 × acepta)──────────▶ presentada            (final)
 propuesta ──(responder: 1 × declina)─────────▶ cerrada               (final)
 ```
@@ -52,7 +53,7 @@ No usar `security definer`. Los argumentos se llaman siempre `p_*`.
 | `registrar(p_token text, p_nombre text, p_ubicacion text, p_oferta text, p_necesidad text)` | `{"resultado":"inscrito","participante_id","ronda_id","debe_seleccionar":bool}` \| `{"resultado":"ronda_llena"}` | 0010 · #2 |
 | `datos_seleccion(p_ronda_id uuid)` | `{"estado", "participantes":[{"id","oferta","necesidad"}]}` (sin nombre ni ubicación) | 0020 · #3 |
 | `guardar_seleccion(p_ronda_id uuid, p_resultado jsonb)` | `{"aplicado":bool,"estado":text}` | 0020 · #3 |
-| `reservar_reintento(p_ronda_id uuid)` | `boolean` | 0020 · #3 |
+| `reservar_reintento(p_ronda_id uuid)` | `boolean` | 0020 · #3; 0040 · #5 (retoma `seleccionando` > 90 s) |
 | `responder(p_token text, p_decision text)` | `{"resultado":"registrada"\|"sin_cambios"\|"no_invitado","estado":text}` | 0030 · #4 |
 
 Reglas finas (detalle en el comentario de cada stub):
@@ -92,11 +93,17 @@ Todas las respuestas llevan `Cache-Control: no-store`. Errores: `{ "error": "<co
 | `POST /api/inscripcion` | `{ "nombre", "ubicacion", "oferta", "necesidad" }` (strings no vacíos) | 200 `VistaParticipante` (fija cookie si falta) · 400 `{ "error":"datos_invalidos", "campos":["oferta"] }` · 409 `{ "error":"ronda_llena" }` | #2 |
 | `GET /api/estado` | — (cookie) | 200 `VistaParticipante` (`sin_inscripcion` si no hay cookie o no está en la ronda actual) | base |
 | `POST /api/respuesta` | `{ "decision": "acepta" \| "declina" }` | 200 `VistaParticipante` · 400 `{ "error":"decision_invalida" }` · 401 `{ "error":"sin_sesion" }` · 403 `{ "error":"no_invitado" }` | #4 |
-| `POST /api/coordinador/reintentar` | header `Authorization: Bearer $COORDINATOR_TOKEN`; body opcional `{ "ronda_id" }` | 200 `{ "reservada": bool, "estado": "<EstadoRonda>" }` · 401 `{ "error":"no_autorizado" }` | #5 |
+| `POST /api/coordinador/reintentar` | header `Authorization: Bearer $COORDINATOR_TOKEN`; body opcional `{ "ronda_id" }` | 200 `{ "reservada": bool, "estado": "<EstadoRonda>" }` · 400 `{ "error":"ronda_invalida" }` · 401 `{ "error":"no_autorizado" }` · 404 `{ "error":"ronda_inexistente" }` | #5 |
 | `POST /api/coordinador/nueva-ronda` | mismo header | 200 `{ "ronda_id": "uuid" }` · 401 | #5 |
 
 Disparo de la selección: cuando `registrar` devuelve `debe_seleccionar: true`, la ruta de inscripción responde y
 luego ejecuta `after(() => ejecutarSeleccion(db, ronda_id))` (`after` de `next/server`).
+
+Una selección nunca queda colgada: la consulta al modelo se corta a los 35 s (`TIMEOUT_MODELO_MS`, error
+`provider`), las rutas que seleccionan (`/api/inscripcion`, `/api/coordinador/reintentar`) declaran
+`maxDuration = 60`, y si la función muere igual, `reservar_reintento` retoma la ronda tras 90 s en `seleccionando`
+(`lib/coordinador/plazos.test.ts` vigila esos tres números). El teléfono consulta cada 3 s mientras
+`debeConsultar(vista)` (`lib/cliente/consulta.ts`), también si la primera carga falló.
 
 ### Vistas del participante (`VistaParticipante`, etiqueta `vista`)
 
@@ -125,7 +132,8 @@ type ResultadoCoincidencia =
 interface ClienteModelo { completar(e: { system: string; prompt: string }): Promise<string> }
 
 elegirCoincidencia(participantes: ParticipanteSeleccion[], modelo: ClienteModelo): Promise<ResultadoCoincidencia> // nunca lanza
-crearClienteAnthropic(apiKey?: string): ClienteModelo        // @anthropic-ai/sdk, modelo "claude-sonnet-5-5"
+crearClienteOpenAI(o?: { apiKey?, modelo?, timeoutMs?, fetch? }): ClienteModelo
+                                      // API de Responses (fetch), json_schema estricto; OPENAI_MODEL o "gpt-6-luna"
 ejecutarSeleccion(db: Db, rondaId: string, modelo?: ClienteModelo): Promise<{ aplicado: boolean; estado: EstadoRonda }>
 ```
 
@@ -148,7 +156,7 @@ Para probar la cookie no hace falta Next: probá las funciones de `lib/` con un 
 
 ## 8. Variables de entorno (`.env.example`)
 
-`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `ANTHROPIC_API_KEY`, `COORDINATOR_TOKEN`. Solo servidor; nada con `NEXT_PUBLIC_`.
+`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `OPENAI_API_KEY`, `OPENAI_MODEL` (opcional), `COORDINATOR_TOKEN`. Solo servidor; nada con `NEXT_PUBLIC_`.
 
 ## 9. Propiedad de archivos
 
@@ -160,10 +168,10 @@ Cada archivo tiene un único dueño. «base» = andamiaje: no se edita en los ti
 | #2 Inscripción | `supabase/migrations/0010_*.sql`, `lib/inscripcion/**`, `app/api/inscripcion/route.ts`, `components/inscripcion/**` (FormularioInscripcion, PantallaEspera, PantallaSinCoincidencia) |
 | #3 Coincidencias | `supabase/migrations/0020_*.sql`, `lib/matching/**` |
 | #4 Consentimiento | `supabase/migrations/0030_*.sql`, `lib/consentimiento/**`, `app/api/respuesta/route.ts`, `components/consentimiento/**` (PantallaInvitacion, PantallaPresentada, PantallaCierre) |
-| #5 Integración | `supabase/migrations/0040_*.sql`, `app/api/coordinador/**`, configuración de Vercel/Supabase |
+| #5 Integración | `supabase/migrations/0040_*.sql`, `app/api/coordinador/**`, `lib/coordinador/**`, `lib/cliente/consulta.ts`, configuración de Vercel/Supabase |
 
 Dependencias npm nuevas: pedilas al coordinador (evita conflictos en el lockfile). Ya instaladas: `next`, `react`,
-`@supabase/supabase-js`, `@anthropic-ai/sdk`, `server-only`, `vitest`, `@electric-sql/pglite`, `typescript`.
+`@supabase/supabase-js`, `server-only`, `vitest`, `@electric-sql/pglite`, `typescript`.
 Estilos propios de un ticket: `*.module.css` dentro de su carpeta de componentes. Texto en español de El Salvador con voseo.
 
 ## 10. Permisos (regla para toda migración)

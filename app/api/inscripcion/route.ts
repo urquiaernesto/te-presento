@@ -6,6 +6,8 @@ import { ejecutarSeleccion } from "@/lib/matching/ejecutar";
 import { obtenerOCrearToken } from "@/lib/sesion";
 
 export const dynamic = "force-dynamic";
+/** La selección corre en after() dentro de este plazo; el modelo se corta a los 35 s (TIMEOUT_MODELO_MS). */
+export const maxDuration = 60;
 
 /**
  * Dueño #2. POST /api/inscripcion  body: { nombre, ubicacion, oferta, necesidad }

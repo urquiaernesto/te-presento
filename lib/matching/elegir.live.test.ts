@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { crearClienteAnthropic } from "./anthropic";
+import { crearClienteOpenAI } from "./openai";
 import { elegirCoincidencia } from "./elegir";
 import type { ParticipanteSeleccion } from "./tipos";
 
 /**
- * Prueba con el modelo real (cuesta dinero y depende de la red). Solo corre con ANTHROPIC_API_KEY:
- *   ANTHROPIC_API_KEY=... npx vitest run lib/matching/elegir.live.test.ts
+ * Prueba con el modelo real (cuesta dinero y depende de la red). Solo corre con OPENAI_API_KEY (modelo: OPENAI_MODEL o gpt-6-luna):
+ *   OPENAI_API_KEY=... npx vitest run lib/matching/elegir.live.test.ts
  */
-describe.skipIf(!process.env.ANTHROPIC_API_KEY)("elegirCoincidencia con Claude (en vivo)", () => {
-  const modelo = crearClienteAnthropic();
+describe.skipIf(!process.env.OPENAI_API_KEY)("elegirCoincidencia con OpenAI (en vivo)", () => {
+  const modelo = crearClienteOpenAI();
 
   it("une «automatizo cobros para pymes» con «pierdo los viernes persiguiendo facturas»", async () => {
     const participantes: ParticipanteSeleccion[] = [

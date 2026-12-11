@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { consultarEstado } from "@/lib/cliente/api";
-import { VISTAS_CON_CONSULTA, type VistaParticipante } from "@/lib/estado/tipos";
+import { debeConsultar, INTERVALO_CONSULTA_MS } from "@/lib/cliente/consulta";
+import type { VistaParticipante } from "@/lib/estado/tipos";
 import { Marco } from "./Marco";
 import { FormularioInscripcion } from "./inscripcion/FormularioInscripcion";
 import { PantallaEspera } from "./inscripcion/PantallaEspera";
@@ -11,7 +12,7 @@ import { PantallaInvitacion } from "./consentimiento/PantallaInvitacion";
 import { PantallaPresentada } from "./consentimiento/PantallaPresentada";
 import { PantallaCierre } from "./consentimiento/PantallaCierre";
 
-/** Base (no editar). Carga la vista, consulta cada 3 s mientras hay algo pendiente y elige la pantalla. */
+/** Base. Carga la vista, consulta cada 3 s mientras hay algo pendiente (lib/cliente/consulta.ts) y elige la pantalla. */
 export function Pantalla() {
   const [vista, setVista] = useState<VistaParticipante | null>(null);
   const [fallo, setFallo] = useState(false);
@@ -30,10 +31,11 @@ export function Pantalla() {
     void refrescar();
   }, [refrescar]);
 
-  const consultar = vista !== null && VISTAS_CON_CONSULTA.includes(vista.vista);
+  // Mientras algo está pendiente (o la primera carga falló) consulta cada 3 s; en un estado final, para.
+  const consultar = debeConsultar(vista);
   useEffect(() => {
     if (!consultar) return;
-    const id = setInterval(() => void refrescar(), 3000);
+    const id = setInterval(() => void refrescar(), INTERVALO_CONSULTA_MS);
     return () => clearInterval(id);
   }, [consultar, refrescar]);
 
