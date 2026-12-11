@@ -62,7 +62,8 @@ Reglas finas (detalle en el comentario de cada stub):
 - `responder`: primera decisión gana (`on conflict do nothing`); `declina` → `cerrada`; dos `acepta` → `presentada`.
   Un rechazo simultáneo con una aceptación termina en `cerrada` (el bloqueo de la ronda serializa).
 
-Prefijos de migración: `0001` base · `0010–0019` #2 · `0020–0029` #3 · `0030–0039` #4 · `0040–0049` #5 integración.
+Prefijos de migración: `0001` base · `0010–0019` #2 · `0020–0029` #3 · `0030–0039` #4 (más `0035_permisos.sql`, de
+integración, ver §10) · `0040–0049` #5 integración.
 
 ## 4. Lectura cruda y proyección (servidor)
 
@@ -138,6 +139,8 @@ interface Db { rpc<T>(nombre: string, args?: Record<string, unknown>): Promise<T
 obtenerDb(): Db                       // lib/db/index.ts — Supabase, producción
 crearDbPglite(pg: PGlite): Db         // lib/db/pglite.ts
 crearDbPrueba(): Promise<{ db, pg }>  // test/db.ts — PGlite nueva con TODAS las migraciones
+crearDbPruebaSupabase()               // test/db.ts — igual, pero con los roles anon/authenticated/service_role
+                                      //   creados antes, sin concesiones automáticas (como el proyecto real)
 ```
 
 Las pruebas de cada ticket van junto a su código (`*.test.ts`) y usan `crearDbPrueba()` + `pg.exec` para preparar datos.
@@ -162,3 +165,31 @@ Cada archivo tiene un único dueño. «base» = andamiaje: no se edita en los ti
 Dependencias npm nuevas: pedilas al coordinador (evita conflictos en el lockfile). Ya instaladas: `next`, `react`,
 `@supabase/supabase-js`, `@anthropic-ai/sdk`, `server-only`, `vitest`, `@electric-sql/pglite`, `typescript`.
 Estilos propios de un ticket: `*.module.css` dentro de su carpeta de componentes. Texto en español de El Salvador con voseo.
+
+## 10. Permisos (regla para toda migración)
+
+Solo el servidor toca la base, como `service_role`. Las funciones **no** son `security definer`: corren con los
+privilegios de quien llama, y en el proyecto real las concesiones automáticas de la Data API están apagadas.
+
+- **Nada para `PUBLIC`, `anon` ni `authenticated`**: ni EXECUTE en funciones ni privilegios en tablas.
+- Postgres concede EXECUTE a `PUBLIC` al crear cada función. El `alter default privileges in schema public revoke
+  execute on functions from public` de `0001` **no** lo evita (los defaults por esquema solo agregan). Por eso,
+  quien cree o recree con otra firma una función en `public` la cierra en **su misma migración**:
+  `revoke all on function f(...) from public` y, si existen los roles, `from anon, authenticated` +
+  `grant execute on function f(...) to service_role` (dentro de `do $$ … if exists (select 1 from pg_roles …)`,
+  para que PGlite sin roles siga aplicando las migraciones).
+- `service_role` recibe solo los privilegios de tabla que usan las funciones. Estado actual (fijado por
+  `0035_permisos.sql`, idempotente, que reemplaza las concesiones de tabla de 0010/0030):
+
+  | Tabla | `service_role` |
+  |---|---|
+  | `rondas` | `select`, `insert`, `update (estado, error_tipo, error_detalle, actualizada_en)` |
+  | `participantes` | `select`, `insert`, `update (nombre, ubicacion, oferta, necesidad)` |
+  | `propuestas` | `select`, `insert` |
+  | `decisiones` | `select`, `insert` |
+
+  Una función que necesite otra columna o tabla agrega el `grant` mínimo en su migración y actualiza esta tabla.
+- `test/permisos.test.ts` lo exige: recorre `pg_proc` y `pg_class` del esquema `public` (una función nueva queda
+  cubierta sola) y comprueba que `anon`/`authenticated` reciben `permission denied`, y recorre como `service_role`
+  el flujo completo (ronda nueva → cinco inscripciones → selección → propuesta → dos aceptaciones / un rechazo /
+  error y reintento).

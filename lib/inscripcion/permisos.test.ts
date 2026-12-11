@@ -1,26 +1,12 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
-import { PGlite } from "@electric-sql/pglite";
 import { describe, expect, it } from "vitest";
+import { crearDbPruebaSupabase } from "@/test/db";
 import { crearDbPglite } from "@/lib/db/pglite";
 import { obtenerVista } from "@/lib/estado/obtener";
 import { registrar } from "./registrar";
 
-const MIGRACIONES = join(import.meta.dirname, "..", "..", "supabase", "migrations");
-
-/** Como Supabase: los roles de la Data API existen antes de las migraciones y no hay grants automáticos. */
-async function baseConRolesSupabase() {
-  const pg = await PGlite.create();
-  await pg.exec("create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;");
-  for (const f of readdirSync(MIGRACIONES).filter((f) => f.endsWith(".sql")).sort()) {
-    await pg.exec(readFileSync(join(MIGRACIONES, f), "utf8"));
-  }
-  return pg;
-}
-
 describe("permisos de registrar", () => {
   it("solo service_role puede ejecutarla", async () => {
-    const pg = await baseConRolesSupabase();
+    const { pg } = await crearDbPruebaSupabase();
     const firma = "registrar(text,text,text,text,text)";
 
     const r = await pg.query<{ rol: string; puede: boolean }>(
@@ -37,7 +23,7 @@ describe("permisos de registrar", () => {
   });
 
   it("el servidor como service_role inscribe y recupera el estado de la sesión", async () => {
-    const pg = await baseConRolesSupabase();
+    const { pg } = await crearDbPruebaSupabase();
     await pg.exec("set role service_role");
     const db = crearDbPglite(pg);
 
@@ -48,7 +34,7 @@ describe("permisos de registrar", () => {
   });
 
   it("anon no puede inscribir", async () => {
-    const pg = await baseConRolesSupabase();
+    const { pg } = await crearDbPruebaSupabase();
     await pg.exec("set role anon");
 
     await expect(
