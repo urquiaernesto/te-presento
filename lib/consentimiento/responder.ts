@@ -12,7 +12,6 @@ export function esDecision(x: unknown): x is Decision {
 }
 
 /** Llama a la función SQL `responder`. */
-export async function responder(db: Db, token: string, decision: Decision): Promise<ResultadoRespuesta> {
-  void db; void token; void decision;
-  throw new Error("not implemented: responder (#4)");
+export function responder(db: Db, token: string, decision: Decision): Promise<ResultadoRespuesta> {
+  return db.rpc<ResultadoRespuesta>("responder", { p_token: token, p_decision: decision });
 }
