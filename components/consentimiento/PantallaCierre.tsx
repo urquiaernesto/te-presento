@@ -6,5 +6,20 @@ export function PantallaCierre({
 }: {
   vista: Extract<VistaParticipante, { vista: "cerrada_sin_invitacion" | "cerrada_rechazo" }>;
 }) {
-  return <p className="apagado">Pendiente (#4): {vista.vista}.</p>;
+  if (vista.vista === "cerrada_rechazo") {
+    return (
+      <section>
+        <h2>La ronda terminó</h2>
+        <p>La invitación no se concretó y no se compartieron nombres ni ubicaciones.</p>
+        <p className="apagado">Gracias por participar. Podés volver al encuentro.</p>
+      </section>
+    );
+  }
+  return (
+    <section>
+      <h2>Tu participación terminó</h2>
+      <p>Esta vez no recibiste una propuesta de conversación.</p>
+      <p className="apagado">Gracias por participar. Podés volver al encuentro.</p>
+    </section>
+  );
 }
