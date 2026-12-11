@@ -6,6 +6,9 @@ import type { EstadoCrudo, VistaParticipante } from "@/lib/estado/tipos";
  * como "seleccionando") o "cerrada_sin_coincidencia".
  */
 export function vistaInscripcion(crudo: EstadoCrudo): VistaParticipante {
-  void crudo;
-  throw new Error("not implemented: vistaInscripcion (#2)");
+  const ronda = crudo.ronda;
+  if (!ronda) return { vista: "sin_inscripcion" };
+  if (ronda.estado === "sin_coincidencia") return { vista: "cerrada_sin_coincidencia" };
+  const fase = ronda.estado === "esperando" ? "inscripciones" : "seleccionando";
+  return { vista: "esperando", fase, inscritos: ronda.inscritos, cupo: ronda.cupo };
 }
